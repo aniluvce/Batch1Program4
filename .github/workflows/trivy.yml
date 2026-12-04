@@ -3,9 +3,15 @@ name: Trivy Security Scan
 on: [push, pull_request]
 
 jobs:
-  scan:
-    runs-on: ubuntu-latest
 
+  checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+  scan:
+    needs: checkout
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -18,9 +24,23 @@ jobs:
           output: trivy-report.json
           exit-code: '0'
 
-      - name: Upload Report
-        if: always()
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: trivy-report.json
+
+  report:
+    needs: scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: trivy-report
+
+      - name: Display Report
+        run: cat trivy-report.json
+
+      - uses: actions/upload-artifact@v4
         with:
           name: Security-Report
           path: trivy-report.json
